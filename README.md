@@ -33,4 +33,21 @@ The two homes use [RoboHome demo plans](https://github.com/Roboparty/RoboHome/tr
 
 These original static fixtures use simple boxes, per-face directional shading and a shared metre-scale coordinate frame. They target geometric diversity. There are no external texture dependencies or Blender light bakes. Each core includes collision.ply, navigation.npz and objects.json. Object records contain center, dimensions, color and a flag for clearance testing. The visual archive provides optix/surface.npz for OptiX and the browser viewer. Validation includes a camera pose, node count and preview.
 
-Use a NewRL checkout whose scene catalog includes v2 or unpack the desired archives into one folder. Verify with SHA256SUMS. From this directory, use Python with NumPy, SciPy and trimesh to run python generate.py. With newrl-spatial-memory installed and an OptiX GPU available, run python preview.py and then python bundle.py. For terrain support checks run NewRL's tools/interiors/terrain_check.py on build/*@2. Generated assets stay outside Git. Views and compressed archive bytes can vary with platform and library versions.
+Use a NewRL checkout whose scene catalog includes v2 or unpack the desired archives into one folder. Verify with SHA256SUMS. From this directory, use Python with NumPy, SciPy and trimesh to run python generate.py. With newrl-spatial-memory installed and an OptiX GPU available, run python preview.py 2 and then python bundle.py 2. For terrain support checks run NewRL's tools/interiors/terrain_check.py on build/*@2. Generated assets stay outside Git. Views and compressed archive bytes can vary with platform and library versions.
+
+## Version 3 textured fixtures
+
+The local v3 build keeps the v2 geometry, collision and navigation. Blender 5.2.5 Cycles bakes diffuse lighting on the actual mesh with 96 samples, rough tinted materials, ceiling area lights or outdoor sun and sky. The finishing pass multiplies filtered irradiance by metre-scaled [Poly Haven](https://polyhaven.com/textures) CC0 albedo and procedural details, then tone maps to RGB. This gives static lighting without view-dependent reflections. Cars, trees and furnishings retain their box shapes.
+
+Run from this checkout with Blender on PATH and the spatial memory Python environment activated. Supply available GPU indices to bake.sh. Use the same CUDA 12 Warp setup as the OptiX camera for previews.
+
+```sh
+python generate.py
+bash materials.sh
+bash bake.sh 0
+printf '%s\n' build/*@2 | xargs -P4 -n1 python finish.py
+CUDA_VISIBLE_DEVICES=0 python preview.py 3
+python bundle.py 3
+```
+
+Use build/office_02@3 for a local staircase example. The viewer and OptiX consume the same optix/surface.npz. The intermediate lighting.npz is unnecessary at runtime. Archives and checksums go to release/v3.

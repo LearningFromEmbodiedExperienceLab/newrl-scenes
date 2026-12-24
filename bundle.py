@@ -1,20 +1,20 @@
 """Package the generated scenes for the NewRL scene fetcher."""
 
-from pathlib import Path
 import hashlib
 import json
-from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build():
+def build(version):
     catalog = {}
-    out = Path("release")
-    out.mkdir(exist_ok=True)
-    for root in sorted(Path("build").glob("*@2")):
+    out = Path("release") if version == "2" else Path("release") / "v3"
+    out.mkdir(exist_ok=True, parents=True)
+    for root in sorted(Path("build").glob(f"*@{version}")):
         record = {}
         for group, files in {
             "core": ["navigation.npz", "collision.ply", "objects.json"],
@@ -24,7 +24,11 @@ def build():
             archive = out / (root.name.replace("@", "-v") + f"-{group}.zip")
             with ZipFile(archive, "w") as z:
                 for file in files:
-                    z.writestr(ZipInfo(file), (root / file).read_bytes(), compress_type=ZIP_DEFLATED)
+                    z.writestr(
+                        ZipInfo(file),
+                        (root / file).read_bytes(),
+                        compress_type=ZIP_DEFLATED,
+                    )
             record[group] = {
                 "archive": archive.name,
                 "size": archive.stat().st_size,
@@ -34,8 +38,12 @@ def build():
         catalog[root.name] = record
     assert len(catalog) == 18
     (out / "scenes.json").write_text(json.dumps(catalog, indent=2) + "\n")
-    (out / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.name}\n" for p in sorted(out.glob("*.zip"))))
+    (out / "SHA256SUMS").write_text(
+        "".join(f"{digest(p)}  {p.name}\n" for p in sorted(out.glob("*.zip")))
+    )
 
 
 if __name__ == "__main__":
-    build()
+    import sys
+
+    build(sys.argv[1])

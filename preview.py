@@ -1,17 +1,18 @@
-from pathlib import Path
 import json
+from pathlib import Path
+
 import numpy as np
+import warp as wp
+from newrl.visualizations.indoor import indoor_mesh
 from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial.transform import Rotation
-from newrl.visualizations.indoor import indoor_mesh
 from spatial_memory.render import draw
 from spatial_memory.resolution import make_renderer
-import warp as wp
 
 
-def main():
+def main(version):
     canvas = Image.new("RGB", (3 * 320, 6 * 358), "#111c27")
-    for i, root in enumerate(sorted(Path("build").glob("*@2"))):
+    for i, root in enumerate(sorted(Path("build").glob(f"*@{version}"))):
         path = root / "optix/surface.npz"
         indoor_mesh(path)
         nav = np.load(root / "navigation.npz")["xyz"]
@@ -31,10 +32,19 @@ def main():
             (x + 8, y + 324), root.name, font=ImageFont.truetype("DejaVuSans.ttf", 19)
         )
         (root / "validation.json").write_text(
-            json.dumps(dict(view=eye.tolist(), nodes=len(nav), coverage=float((z > 0).mean())), indent=2)
+            json.dumps(
+                {
+                    "view": eye.tolist(),
+                    "nodes": len(nav),
+                    "coverage": float((z > 0).mean()),
+                },
+                indent=2,
+            )
         )
-    canvas.save("build/preview.jpg", quality=94)
+    canvas.save(f"build/preview{version}.jpg", quality=94)
 
 
 with wp.ScopedDevice("cuda:0"):
-    main()
+    import sys
+
+    main(sys.argv[1])
